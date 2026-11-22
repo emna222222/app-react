@@ -60,7 +60,7 @@ export default function NewAccount(props) {
             auth.createUserWithEmailAndPassword(email, password)
               .then(() => {
                 const UID = auth.currentUser.uid;
-                props.navigation.replace("Home");
+                props.navigation.replace("Home", {UID:UID});
               })
               .catch((err) => {
                 alert(err.message);

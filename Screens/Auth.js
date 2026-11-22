@@ -6,7 +6,7 @@ const auth = firebase.auth();
 
 
 export default function Auth(props) {
-  var email, password ;
+  var email="emnabouaouina22@gmail.com", password="emna123" ;
   return (
     <ImageBackground style={styles.container}
     source = {require('../assets/background.png')}>
@@ -30,7 +30,7 @@ export default function Auth(props) {
       .signInWithEmailAndPassword(email, password)
       .then(() => {
         const UID = auth.currentUser.uid;
-        props.navigation.navigate('Home');
+        props.navigation.navigate('Home', {UID:UID});
       })
       .catch((error) => {
         alert(error.message);
