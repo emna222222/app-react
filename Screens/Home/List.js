@@ -1,4 +1,3 @@
-
 import {
   FlatList,
   StyleSheet,
@@ -48,15 +47,22 @@ export default function List(props) {
   return (
     <View style={styles.container}>
 
+      {/* Décor d'arrière-plan */}
+      <View style={styles.bgCircleMiddle} />
+      <View style={styles.bgCircleBottom} />
+
+      {/* Bandeau coloré */}
+      <View style={styles.banner} />
+
       <Text style={styles.title}>My Contacts</Text>
       <Text style={styles.subtitle}>Your contact list</Text>
 
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color="#888" />
+        <Ionicons name="search" size={20} color="#7FA593" />
 
         <TextInput
           placeholder="Search contacts..."
-          placeholderTextColor="#999"
+          placeholderTextColor="#7FA593"
           style={styles.searchInput}
         />
       </View>
@@ -94,7 +100,7 @@ export default function List(props) {
                 <Ionicons
                   name="call"
                   size={19}
-                  color="#16A34A"
+                  color="#1F5F4A"
                 />
               </TouchableOpacity>
 
@@ -111,7 +117,7 @@ export default function List(props) {
                 <Ionicons
                   name="chatbubble"
                   size={19}
-                  color="#2563EB"
+                  color="#2E8B6A"
                 />
               </TouchableOpacity>
 
@@ -120,7 +126,7 @@ export default function List(props) {
                 <Ionicons
                   name="mail"
                   size={19}
-                  color="#9333EA"
+                  color="#3FA57A"
                 />
               </TouchableOpacity>
 
@@ -141,22 +147,57 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: '#F4F6FB',
+    backgroundColor: '#F3FAF6',
     padding: 15,
+    overflow: 'hidden',
+  },
+
+  bgCircleMiddle: {
+    position: 'absolute',
+    top: 220,
+    right: -90,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: '#CDEBDA',
+    opacity: 0.6,
+  },
+
+  bgCircleBottom: {
+    position: 'absolute',
+    bottom: -110,
+    left: -80,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: '#DDF1E4',
+    opacity: 0.9,
+  },
+
+  banner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 165,
+    backgroundColor: '#1F5F4A',
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
   },
 
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#1E293B',
-    marginTop: 15,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
+    marginTop: 30,
   },
 
   subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: '#CFE8DA',
     marginTop: 5,
-    marginBottom: 20,
+    marginBottom: 24,
   },
 
   searchContainer: {
@@ -164,17 +205,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 15,
-    borderRadius: 14,
+    borderRadius: 16,
     marginBottom: 20,
-    height: 50,
-    elevation: 3,
+    height: 52,
+    borderWidth: 1,
+    borderColor: '#CFE8DA',
+    shadowColor: '#1F5F4A',
+    shadowOffset: {
+      width: 0,
+      height: 6,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 5,
   },
 
   searchInput: {
     flex: 1,
     marginLeft: 10,
     fontSize: 14,
-    color: '#333',
+    fontWeight: '600',
+    color: '#14463A',
   },
 
   list: {
@@ -185,18 +236,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    marginBottom: 15,
+    marginBottom: 14,
     padding: 15,
-    borderRadius: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#CFE8DA',
+    shadowColor: '#1F5F4A',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
     elevation: 3,
   },
 
   profile: {
     width: 55,
     height: 55,
-    borderRadius: 30,
+    borderRadius: 28,
+    backgroundColor: '#3FA57A',
     borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderColor: '#CFE8DA',
   },
 
   info: {
@@ -206,19 +267,20 @@ const styles = StyleSheet.create({
 
   name: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1E293B',
+    fontWeight: '800',
+    color: '#14463A',
   },
 
   pseudo: {
     fontSize: 12,
-    color: '#64748B',
+    fontWeight: '600',
+    color: '#3FA57A',
     marginTop: 3,
   },
 
   number: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#7FA593',
     marginTop: 3,
   },
 
@@ -228,10 +290,12 @@ const styles = StyleSheet.create({
   },
 
   actionButton: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 12,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#E1F3E8',
+    borderWidth: 1,
+    borderColor: '#CFE8DA',
     justifyContent: 'center',
     alignItems: 'center',
   },

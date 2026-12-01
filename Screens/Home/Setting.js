@@ -1,35 +1,46 @@
-
-import { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Image,
-  StyleSheet,
-  Pressable,
-  Alert
-} from 'react-native';
-
+import { useEffect, useState } from 'react';
+import { View, Text, TextInput, Image, StyleSheet, Pressable, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import firebase from '../../Config';
-
 const database = firebase.database();
 const auth = firebase.auth();
 
 export default function Setting(props) {
-
   const UID = props.route.params.UID;
   const ref_accounts = database.ref('Accounts');
+  const ref_MyAccount = ref_accounts.child(UID);
 
-  const [Nom, setNom] = useState('anonyme');
-  const [Pseudo, setPseudo] = useState('');
-  const [Numero, setNumero] = useState('');
+
+  const [Nom, setNom] = useState("")
+  const [Pseudo, setPseudo] = useState("")
+  const [Numero, setNumero] = useState("")
+
+  useEffect(() => {
+    ref_MyAccount.on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        setNom(data.Nom);
+        setPseudo(data.Pseudo);
+        setNumero(data.Numero);
+      }
+    });
+    return () => {
+      ref_MyAccount.off();
+    }
+  }, [UID]);
 
   return (
     <View style={styles.container}>
 
+      {/* Décor d'arrière-plan */}
+      <View style={styles.bgCircleTop} />
+      <View style={styles.bgCircleBottom} />
+
       <View style={styles.card}>
+
+        {/* Bandeau coloré */}
+        <View style={styles.banner} />
 
         <Text style={styles.title}>Settings</Text>
 
@@ -38,104 +49,118 @@ export default function Setting(props) {
             source={require('../../assets/profile.png')}
             style={styles.avatar}
           />
+          <View style={styles.cameraBadge}>
+            <Ionicons name="camera" size={16} color="#FFFFFF" />
+          </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Account information</Text>
+        <View style={styles.sectionRow}>
+          <View style={styles.sectionBar} />
+          <Text style={styles.sectionTitle}>Account information</Text>
+        </View>
 
         <View style={styles.inputContainer}>
-          <Ionicons name="person-outline" size={20} color="#850026" />
+          <View style={styles.iconCircle}>
+            <Ionicons name="person-outline" size={18} color="#1F5F4A" />
+          </View>
           <TextInput
             onChangeText={setNom}
             value={Nom}
             placeholder="Nom"
-            placeholderTextColor="#9B6675"
+            placeholderTextColor="#7FA593"
             style={styles.textinpitStyle}
           />
         </View>
 
         <View style={styles.inputContainer}>
-          <Ionicons name="at-outline" size={20} color="#850026" />
+          <View style={styles.iconCircle}>
+            <Ionicons name="at-outline" size={18} color="#1F5F4A" />
+          </View>
           <TextInput
             onChangeText={setPseudo}
             value={Pseudo}
             placeholder="Pseudo"
-            placeholderTextColor="#9B6675"
+            placeholderTextColor="#7FA593"
             style={styles.textinpitStyle}
           />
         </View>
 
         <View style={styles.inputContainer}>
-          <Ionicons name="call-outline" size={20} color="#850026" />
+          <View style={styles.iconCircle}>
+            <Ionicons name="call-outline" size={18} color="#1F5F4A" />
+          </View>
           <TextInput
             onChangeText={setNumero}
             value={Numero}
             placeholder="Numéro"
-            placeholderTextColor="#9B6675"
-            keyboardType="phone-pad"
+            placeholderTextColor="#7FA593"
             style={styles.textinpitStyle}
           />
         </View>
 
-        {/* SAVE */}
         <Pressable
           onPress={() => {
             const ref_MyAccount = ref_accounts.child(UID);
-
             ref_MyAccount.set({
               UID,
               Nom,
               Pseudo,
               Numero,
-            })
-              .then(() => {
-                alert('Done.');
-              })
-              .catch((err) => {
-                alert(err);
-              });
+            }).then(() => {
+              alert("Done.")
+            }).catch((err) => {
+              alert(err)
+            });
           }}
-          style={styles.saveButton}
+          style={({ pressed }) => [
+            styles.saveButton,
+            pressed && styles.pressed,
+          ]}
         >
           <Ionicons name="save-outline" size={21} color="#FFFFFF" />
           <Text style={styles.saveText}>Save</Text>
         </Pressable>
 
-        {/* DISCONNECT */}
+        <View style={styles.divider} />
+
         <Pressable
           onPress={() => {
             auth.signOut()
               .then(() => {
-                props.navigation.replace('Auth');
+                props.navigation.replace("Auth");
               })
               .catch((err) => {
                 alert(err);
               });
           }}
-          style={styles.disconnectButton}
+          style={({ pressed }) => [
+            styles.disconnectButton,
+            pressed && styles.pressed,
+          ]}
         >
-          <Ionicons name="log-out-outline" size={21} color="#FFFFFF" />
+          <Ionicons name="log-out-outline" size={21} color="#3D5A4D" />
           <Text style={styles.disconnectText}>Déconnecter</Text>
         </Pressable>
 
-        {/* DELETE ACCOUNT */}
+
         <Pressable
           onPress={() => {
             Alert.alert(
-              'Supprimer le compte',
-              'Voulez-vous vraiment supprimer votre compte ? Cette action est définitive.',
+              "Supprimer le compte",
+              "Voulez-vous vraiment supprimer votre compte ? Cette action est définitive.",
               [
                 {
-                  text: 'Annuler',
-                  style: 'cancel',
+                  text: "Annuler",
+                  style: "cancel"
                 },
                 {
-                  text: 'Supprimer',
-                  style: 'destructive',
+                  text: "Supprimer",
+                  style: "destructive",
                   onPress: () => {
                     const user = auth.currentUser;
 
                     if (!user) {
-                      alert('Aucun utilisateur connecté.');
+                      alert("Aucun utilisateur connecté.");
                       return;
                     }
 
@@ -144,19 +169,22 @@ export default function Setting(props) {
                         return user.delete();
                       })
                       .then(() => {
-                        props.navigation.replace('Auth');
+                        props.navigation.replace("Auth");
                       })
                       .catch((err) => {
                         alert(err);
                       });
-                  },
-                },
+                  }
+                }
               ]
             );
           }}
-          style={styles.deleteButton}
+          style={({ pressed }) => [
+            styles.deleteButton,
+            pressed && styles.pressed,
+          ]}
         >
-          <Ionicons name="trash-outline" size={21} color="#FFFFFF" />
+          <Ionicons name="trash-outline" size={21} color="#B3261E" />
           <Text style={styles.deleteText}>Supprimer le compte</Text>
         </Pressable>
 
@@ -167,115 +195,202 @@ export default function Setting(props) {
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
-    backgroundColor: '#FFF5F6',
+    backgroundColor: '#F3FAF6',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+    overflow: 'hidden',
+  },
+
+  bgCircleTop: {
+    position: 'absolute',
+    top: -90,
+    right: -70,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: '#CDEBDA',
+    opacity: 0.7,
+  },
+
+  bgCircleBottom: {
+    position: 'absolute',
+    bottom: -110,
+    left: -80,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: '#DDF1E4',
+    opacity: 0.9,
   },
 
   card: {
     width: '100%',
     maxWidth: 450,
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 25,
+    borderRadius: 28,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    paddingTop: 0,
     alignItems: 'center',
+    overflow: 'hidden',
+
     borderWidth: 1,
-    borderColor: '#F6D5DA',
-    shadowColor: '#850026',
+    borderColor: '#CFE8DA',
+
+    shadowColor: '#1F5F4A',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+
+  banner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 110,
+    backgroundColor: '#1F5F4A',
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 1,
+    marginTop: 22,
+    marginBottom: 14,
+  },
+
+  avatarContainer: {
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+
+    backgroundColor: '#FFFFFF',
+
+    justifyContent: 'center',
+    alignItems: 'center',
+
+    marginBottom: 22,
+
+    borderWidth: 5,
+    borderColor: '#FFFFFF',
+
+    shadowColor: '#1F5F4A',
     shadowOffset: {
       width: 0,
       height: 6,
     },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-
-  title: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: '#850026',
-    marginBottom: 20,
-  },
-
-  avatarContainer: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: '#FD5865',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-    borderWidth: 5,
-    borderColor: '#850026',
-    shadowColor: '#850026',
-    shadowOffset: {
-      width: 0,
-      height: 5,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 8,
   },
 
   avatar: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#3FA57A',
+  },
+
+  cameraBadge: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#3FA57A',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+    marginTop: 2,
+  },
+
+  sectionBar: {
+    width: 4,
+    height: 18,
+    borderRadius: 2,
+    backgroundColor: '#3FA57A',
+    marginRight: 8,
   },
 
   sectionTitle: {
-    alignSelf: 'flex-start',
     fontSize: 16,
     fontWeight: '700',
-    color: '#850026',
-    marginBottom: 8,
-    marginTop: 5,
+    color: '#1F5F4A',
   },
 
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    height: 52,
-    backgroundColor: '#FFF5F6',
+    height: 56,
+    backgroundColor: '#F7FCF9',
     borderWidth: 1,
-    borderColor: '#F5C5CC',
-    borderRadius: 14,
+    borderColor: '#CFE8DA',
+    borderRadius: 16,
     marginVertical: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
+  },
+
+  iconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#E1F3E8',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   textinpitStyle: {
     flex: 1,
     height: '100%',
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     fontSize: 16,
     fontWeight: '600',
-    color: '#850026',
+    color: '#14463A',
   },
 
   saveButton: {
     flexDirection: 'row',
     marginTop: 20,
-    backgroundColor: '#850026',
+
+    backgroundColor: '#1F5F4A',
+
     width: '100%',
-    height: 52,
+    height: 54,
+
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 14,
-    shadowColor: '#850026',
+
+    borderRadius: 16,
+
+    shadowColor: '#1F5F4A',
     shadowOffset: {
       width: 0,
-      height: 4,
+      height: 6,
     },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 5,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
 
   saveText: {
@@ -285,40 +400,64 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
 
+  divider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: '#DCEFE4',
+    marginTop: 20,
+    marginBottom: 8,
+  },
+
   disconnectButton: {
-    marginTop: 12,
-    backgroundColor: '#777777',
+    flexDirection: 'row',
+    marginTop: 8,
+
+    backgroundColor: '#EEF5F1',
+    borderWidth: 1.5,
+    borderColor: '#CFE0D6',
+
     width: '100%',
     height: 52,
+
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 14,
-    flexDirection: 'row',
+
+    borderRadius: 16,
   },
 
   disconnectText: {
     fontSize: 17,
-    color: '#FFFFFF',
+    color: '#3D5A4D',
     fontWeight: '800',
     marginLeft: 10,
   },
 
   deleteButton: {
+    flexDirection: 'row',
     marginTop: 12,
-    backgroundColor: '#C1123F',
+
+    backgroundColor: '#FDF0EE',
+    borderWidth: 1.5,
+    borderColor: '#F2C4BF',
+
     width: '100%',
     height: 52,
+
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 14,
-    flexDirection: 'row',
+
+    borderRadius: 16,
   },
 
   deleteText: {
     fontSize: 17,
-    color: '#FFFFFF',
+    color: '#B3261E',
     fontWeight: '800',
     marginLeft: 10,
   },
 
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
 });
