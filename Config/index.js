@@ -21,3 +21,10 @@ const firebaseConfig = {
 // Initialize Firebase
 const firebase = app.initializeApp(firebaseConfig);
 export default firebase;
+
+import {createClient} from "@supabase/supabase-js";
+
+const supabaseUrl = "https://xtienqukoskpshhwlhcg.supabase.co";
+const supabaseKey = "sb_publishable_V92sf-8zdtpiHldtqJcT9g_pqo_sQM1";
+const supabase = createClient(supabaseUrl, supabaseKey);
+export {supabase};

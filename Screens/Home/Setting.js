@@ -1,8 +1,23 @@
+
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, Image, StyleSheet, Pressable, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  Image,
+  StyleSheet,
+  Pressable,
+  Alert,
+  TouchableOpacity,
+} from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { File } from 'expo-file-system';
+import { supabase } from '../../Config';
 
 import firebase from '../../Config';
+
 const database = firebase.database();
 const auth = firebase.auth();
 
@@ -11,24 +26,81 @@ export default function Setting(props) {
   const ref_accounts = database.ref('Accounts');
   const ref_MyAccount = ref_accounts.child(UID);
 
+  const [Nom, setNom] = useState('');
+  const [Pseudo, setPseudo] = useState('');
+  const [Numero, setNumero] = useState('');
+  const [urlImage, setUrlImage] = useState('');
 
-  const [Nom, setNom] = useState("")
-  const [Pseudo, setPseudo] = useState("")
-  const [Numero, setNumero] = useState("")
-
+  // Chargement des informations du compte
   useEffect(() => {
-    ref_MyAccount.on("value", (snapshot) => {
+    ref_MyAccount.on('value', (snapshot) => {
       const data = snapshot.val();
+
       if (data) {
         setNom(data.Nom);
         setPseudo(data.Pseudo);
         setNumero(data.Numero);
+        data.urlImage ? setUrlImage(data.urlImage) : setUrlImage('');
       }
     });
+
     return () => {
       ref_MyAccount.off();
-    }
+    };
   }, [UID]);
+
+  // Upload de l'image vers Supabase
+  const uploadimageToSupabase = async (localURL) => {
+    try {
+      const arrayBuffer = await new File(localURL).arrayBuffer();
+
+      const fileName = Date.now() + '.jpg';
+
+      await supabase.storage
+        .from('imagesprofils')
+        .upload(fileName, arrayBuffer, {
+          contentType: 'image/jpeg',
+          upsert: true,
+        });
+
+      const { data } = supabase.storage
+        .from('imagesprofils')
+        .getPublicUrl(fileName);
+
+      return data.publicUrl;
+    } catch (e) {
+      console.log('UPLOAD FAILURE:', e.message);
+      return null;
+    }
+  };
+
+  // Sélection d'une image
+  const pickImage = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      Alert.alert('Permission required');
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images', 'videos'],
+      allowsEditing: false,
+      aspect: [4, 3],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      const localURL = result.assets[0].uri;
+      const uploadedUrl = await uploadimageToSupabase(localURL);
+
+      if (uploadedUrl) {
+        setUrlImage(uploadedUrl);
+        ref_MyAccount.update({ urlImage: uploadedUrl });
+      }
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -45,10 +117,17 @@ export default function Setting(props) {
         <Text style={styles.title}>Settings</Text>
 
         <View style={styles.avatarContainer}>
-          <Image
-            source={require('../../assets/profile.png')}
-            style={styles.avatar}
-          />
+          <TouchableOpacity onPress={pickImage}>
+            <Image
+              source={
+                urlImage == ''
+                  ? require('../../assets/profile.png')
+                  : { uri: urlImage }
+              }
+              style={styles.avatar}
+            />
+          </TouchableOpacity>
+
           <View style={styles.cameraBadge}>
             <Ionicons name="camera" size={16} color="#FFFFFF" />
           </View>
@@ -63,6 +142,7 @@ export default function Setting(props) {
           <View style={styles.iconCircle}>
             <Ionicons name="person-outline" size={18} color="#1F5F4A" />
           </View>
+
           <TextInput
             onChangeText={setNom}
             value={Nom}
@@ -76,6 +156,7 @@ export default function Setting(props) {
           <View style={styles.iconCircle}>
             <Ionicons name="at-outline" size={18} color="#1F5F4A" />
           </View>
+
           <TextInput
             onChangeText={setPseudo}
             value={Pseudo}
@@ -89,6 +170,7 @@ export default function Setting(props) {
           <View style={styles.iconCircle}>
             <Ionicons name="call-outline" size={18} color="#1F5F4A" />
           </View>
+
           <TextInput
             onChangeText={setNumero}
             value={Numero}
@@ -98,19 +180,24 @@ export default function Setting(props) {
           />
         </View>
 
+        {/* Bouton Save */}
         <Pressable
           onPress={() => {
             const ref_MyAccount = ref_accounts.child(UID);
+
             ref_MyAccount.set({
               UID,
               Nom,
               Pseudo,
               Numero,
-            }).then(() => {
-              alert("Done.")
-            }).catch((err) => {
-              alert(err)
-            });
+              urlImage,
+            })
+              .then(() => {
+                alert('Done.');
+              })
+              .catch((err) => {
+                alert(err);
+              });
           }}
           style={({ pressed }) => [
             styles.saveButton,
@@ -123,11 +210,12 @@ export default function Setting(props) {
 
         <View style={styles.divider} />
 
+        {/* Déconnexion */}
         <Pressable
           onPress={() => {
             auth.signOut()
               .then(() => {
-                props.navigation.replace("Auth");
+                props.navigation.replace('Auth');
               })
               .catch((err) => {
                 alert(err);
@@ -142,25 +230,25 @@ export default function Setting(props) {
           <Text style={styles.disconnectText}>Déconnecter</Text>
         </Pressable>
 
-
+        {/* Suppression du compte */}
         <Pressable
           onPress={() => {
             Alert.alert(
-              "Supprimer le compte",
-              "Voulez-vous vraiment supprimer votre compte ? Cette action est définitive.",
+              'Supprimer le compte',
+              'Voulez-vous vraiment supprimer votre compte ? Cette action est définitive.',
               [
                 {
-                  text: "Annuler",
-                  style: "cancel"
+                  text: 'Annuler',
+                  style: 'cancel',
                 },
                 {
-                  text: "Supprimer",
-                  style: "destructive",
+                  text: 'Supprimer',
+                  style: 'destructive',
                   onPress: () => {
                     const user = auth.currentUser;
 
                     if (!user) {
-                      alert("Aucun utilisateur connecté.");
+                      alert('Aucun utilisateur connecté.');
                       return;
                     }
 
@@ -169,13 +257,13 @@ export default function Setting(props) {
                         return user.delete();
                       })
                       .then(() => {
-                        props.navigation.replace("Auth");
+                        props.navigation.replace('Auth');
                       })
                       .catch((err) => {
                         alert(err);
                       });
-                  }
-                }
+                  },
+                },
               ]
             );
           }}
@@ -189,7 +277,6 @@ export default function Setting(props) {
         </Pressable>
 
       </View>
-
     </View>
   );
 }
@@ -274,14 +361,10 @@ const styles = StyleSheet.create({
     width: 130,
     height: 130,
     borderRadius: 65,
-
     backgroundColor: '#FFFFFF',
-
     justifyContent: 'center',
     alignItems: 'center',
-
     marginBottom: 22,
-
     borderWidth: 5,
     borderColor: '#FFFFFF',
 
@@ -372,15 +455,11 @@ const styles = StyleSheet.create({
   saveButton: {
     flexDirection: 'row',
     marginTop: 20,
-
     backgroundColor: '#1F5F4A',
-
     width: '100%',
     height: 54,
-
     justifyContent: 'center',
     alignItems: 'center',
-
     borderRadius: 16,
 
     shadowColor: '#1F5F4A',
@@ -411,17 +490,13 @@ const styles = StyleSheet.create({
   disconnectButton: {
     flexDirection: 'row',
     marginTop: 8,
-
     backgroundColor: '#EEF5F1',
     borderWidth: 1.5,
     borderColor: '#CFE0D6',
-
     width: '100%',
     height: 52,
-
     justifyContent: 'center',
     alignItems: 'center',
-
     borderRadius: 16,
   },
 
@@ -435,17 +510,13 @@ const styles = StyleSheet.create({
   deleteButton: {
     flexDirection: 'row',
     marginTop: 12,
-
     backgroundColor: '#FDF0EE',
     borderWidth: 1.5,
     borderColor: '#F2C4BF',
-
     width: '100%',
     height: 52,
-
     justifyContent: 'center',
     alignItems: 'center',
-
     borderRadius: 16,
   },
 

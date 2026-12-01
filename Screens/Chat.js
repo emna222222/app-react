@@ -1,3 +1,4 @@
+
 import {
   FlatList,
   Image,
@@ -5,55 +6,88 @@ import {
   Text,
   TextInput,
   TouchableHighlight,
+  TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
 
 import { useEffect, useState } from "react";
 import firebase from "../Config";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { Ionicons } from "@expo/vector-icons";
 const database = firebase.database();
 const ref_All_Discussions = database.ref("ListDiscussions");
-
-
-
-const messages = [];
-
-
 
 export default function Chat(props) {
   const currentID = props.route.params.currentID;
   const secondID = props.route.params.secondID;
 
-  const id_Disc=currentID>secondID?currentID+secondID:secondID+currentID;
-  const ref_One_Disc=ref_All_Discussions.child(id_Disc);
+  const id_Disc =
+    currentID > secondID
+      ? currentID + secondID
+      : secondID + currentID;
+
+  const ref_One_Disc = ref_All_Discussions.child(id_Disc);
   const ref_Messagerie = ref_One_Disc.child("Messages");
 
-  const [message, setMessage] = useState();
+  const [message, setMessage] = useState("");
   const [messageList, setMessageList] = useState([]);
+  const [OtherisTyping, setOtherisTyping] = useState(false);
 
-  //Lecture de données 
+  const ref_other_type = ref_One_Disc.child(secondID + "typing");
 
-  
+  // Vérification si l'autre utilisateur écrit
+  useEffect(() => {
+    ref_other_type.on("value", (snapshot) => {
+      setOtherisTyping(snapshot.val());
+    });
 
+    return () => {
+      ref_other_type.off();
+    };
+  }, []);
+
+  // Lecture des messages
   useEffect(() => {
     ref_Messagerie.on("value", (snapshot) => {
-    var d =[];
-    snapshot.forEach(one_msg => {
-      d.push(one_msg.val());
+      var d = [];
+
+      snapshot.forEach((one_msg) => {
+        d.push(one_msg.val());
+      });
+
+      setMessageList(d);
     });
-    setMessageList(d);
-    });
-  
+
     return () => {
       ref_Messagerie.off();
-    }
-  }, [])
-  
+    };
+  }, []);
+
+  // Confirmation avant suppression
+  const confirmDelete = (messageId) => {
+    Alert.alert(
+      "Confirmer la suppression",
+      "Voulez-vous vraiment supprimer ce message ?",
+      [
+        {
+          text: "Annuler",
+          style: "cancel",
+        },
+        {
+          text: "Supprimer",
+          style: "destructive",
+          onPress: () => {
+            ref_Messagerie.child(messageId).remove();
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
 
   return (
     <View style={styles.container}>
-
       {/* Décor d'arrière-plan */}
       <View style={styles.bgCircleTop} />
       <View style={styles.bgCircleBottom} />
@@ -65,11 +99,17 @@ export default function Chat(props) {
             source={require("../assets/profile.png")}
             style={styles.avatar}
           />
+
           <View>
             <Text style={styles.nom}>Nom du contact</Text>
+
             <View style={styles.statusRow}>
               <View style={styles.statusDot} />
               <Text style={styles.status}>En ligne</Text>
+
+              {OtherisTyping && (
+                <Text style={styles.status}>En train d'écrire</Text>
+              )}
             </View>
           </View>
         </View>
@@ -78,6 +118,7 @@ export default function Chat(props) {
           <View style={styles.headerIconButton}>
             <Ionicons name="call-outline" size={20} color="#FFFFFF" />
           </View>
+
           <View style={styles.headerIconButton}>
             <Ionicons name="ellipsis-vertical" size={20} color="#FFFFFF" />
           </View>
@@ -90,30 +131,45 @@ export default function Chat(props) {
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.messagesContent}
-        renderItem={({item}) => {
+        renderItem={({ item }) => {
           const mine = item.sender === currentID;
-          return (
 
-          <View
-            style={[
-              styles.bubble,
-              mine ? styles.bubbleMine : styles.bubbleOther,
-            ]}
+          return (
+            <View
+              style={[
+                styles.bubble,
+                mine ? styles.bubbleMine : styles.bubbleOther,
+              ]}
             >
-            <Image
-              source={require("../assets/profile.png")}
-              style={styles.bubbleAvatar}
-            />
-            <View style={styles.bubbleContent}>
-              <Text style={mine ? styles.textMine : styles.textOther}>
-                {item.text}
-              </Text>
-              <Text style={mine ? styles.timeMine : styles.timeOther}>
-                {item.time}
-              </Text>
+              <Image
+                source={require("../assets/profile.png")}
+                style={styles.bubbleAvatar}
+              />
+
+              <View style={styles.bubbleContent}>
+                <Text style={mine ? styles.textMine : styles.textOther}>
+                  {item.text}
+                </Text>
+
+                <Text style={mine ? styles.timeMine : styles.timeOther}>
+                  {item.time}
+                </Text>
+              </View>
+
+              {mine && (
+                <TouchableOpacity
+                  onPress={() => confirmDelete(item.id)}
+                >
+                  <MaterialCommunityIcons
+                    name="delete-circle"
+                    size={24}
+                    color="#FF0000"
+                  />
+                </TouchableOpacity>
+              )}
             </View>
-          </View>
-        )}}
+          );
+        }}
       />
 
       {/* Zone de saisie */}
@@ -122,17 +178,31 @@ export default function Chat(props) {
           <Ionicons name="happy-outline" size={23} color="#3FA57A" />
 
           <TextInput
-            onChangeText={(txt) => {setMessage(txt);}}
+            onFocus={() => {
+              const ref_me_type = ref_One_Disc.child(currentID + "typing");
+              ref_me_type.set(true);
+            }}
+            onBlur={() => {
+              const ref_me_type = ref_One_Disc.child(currentID + "typing");
+              ref_me_type.set(false);
+            }}
+            value={message}
+            onChangeText={(txt) => {
+              setMessage(txt);
+            }}
             placeholder="Votre message..."
             placeholderTextColor="#7FA593"
             style={styles.input}
           />
         </View>
-        <TouchableHighlight 
+
+        <TouchableHighlight
           onPress={() => {
-            
+            if (!message.trim()) return;
+
             const key = ref_Messagerie.push().key;
             const ref_oneMessage = ref_Messagerie.child(key);
+
             ref_oneMessage.set({
               id: key,
               type: "texte",
@@ -141,9 +211,16 @@ export default function Chat(props) {
               receiver: secondID,
               time: new Date().toLocaleString(),
             });
+
+            setMessage("");
+
+            const ref_me_type = ref_One_Disc.child(currentID + "typing");
+            ref_me_type.set(false);
           }}
           underlayColor="#14463A"
-          activeOpacity={0.5} style={styles.sendButton}>
+          activeOpacity={0.5}
+          style={styles.sendButton}
+        >
           <Ionicons name="send" size={21} color="#FFFFFF" />
         </TouchableHighlight>
       </View>
@@ -152,7 +229,6 @@ export default function Chat(props) {
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#F3FAF6",

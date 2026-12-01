@@ -1,3 +1,4 @@
+
 import {
   FlatList,
   StyleSheet,
@@ -75,7 +76,11 @@ export default function List(props) {
           <View style={styles.card}>
 
             <Image
-              source={require('../../assets/profile.png')}
+              source={
+                item.urlImage
+                  ? { uri: item.urlImage }
+                  : require('../../assets/profile.png')
+              }
               style={styles.profile}
             />
 
